@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Animations de victoire</title>
+<meta name="claude:search" content="Page de démonstration de trois animations de victoire pour un compteur de points Flip 7 : le score devient doré et trois étoiles partent de chaque côté. Chaque version a un bouton pour la rejouer, afin de choisir celle à garder.">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--gold:#ffc531}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0e1f1c;color:#eef6f2;font:16px/1.45 Nunito,system-ui,sans-serif;padding:16px}
+h1{font:400 clamp(30px,8vw,42px)/1.05 "Lilita One",sans-serif;margin:8px 0 6px}
+p{margin:0 0 16px;color:#9db8b0;max-width:60ch}
+.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;max-width:1000px}
+.demo{background:#2a2108;border-radius:20px;padding:14px;display:grid;grid-template-rows:auto 260px auto;gap:8px}
+.demo h2{font:400 24px/1 "Lilita One",sans-serif;margin:0}
+.demo h2 small{font:700 14px Nunito,sans-serif;color:#d9c48a;display:block;margin-top:4px}
+.sc{container-type:size;position:relative;display:grid;place-items:center;overflow:hidden}
+.num{font:400 min(70cqh,52cqw)/1 "Lilita One",sans-serif;color:#9be37a;position:relative}
+.gold .num{color:var(--gold);text-shadow:0 0 .12em rgba(255,197,49,.55)}
+.star{position:absolute;top:50%;left:50%;width:9cqw;aspect-ratio:1;margin:-4.5cqw;background:var(--gold);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);opacity:0}
+button{min-height:48px;border:0;border-radius:14px;font:800 16px Nunito,sans-serif;background:#ffc531;color:#2a1d00;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+
+/* A : éclat */
+.A.go .num{animation:popA .7s ease-out}
+.A.go .star{animation:flyA 1.1s ease-out forwards;animation-delay:var(--d)}
+@keyframes popA{40%{transform:scale(1.2)}}
+@keyframes flyA{0%{opacity:0;transform:translate(0,0) scale(.3)}15%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1.2) rotate(220deg)}}
+
+/* B : fontaine (les étoiles montent en arc puis retombent) + reflet qui balaie le chiffre */
+.B .num{background:linear-gradient(100deg,var(--gold) 40%,#fff6d0 50%,var(--gold) 60%) 200% 0/300% 100%;-webkit-background-clip:text;background-clip:text}
+.B.gold .num{color:transparent}
+.B.go .num{animation:shine 1.2s ease-in-out .2s}
+@keyframes shine{from{background-position:200% 0}to{background-position:-100% 0}}
+.B.go .star{animation:arcX 1.4s cubic-bezier(.2,.6,.4,1) forwards,arcY 1.4s cubic-bezier(.3,0,.7,1) forwards;animation-delay:var(--d)}
+.B .star{translate:0 0}
+@keyframes arcX{0%{opacity:0}10%{opacity:1}80%{opacity:1}100%{opacity:0;transform:translateX(var(--x)) rotate(300deg)}}
+@keyframes arcY{0%{translate:0 0}45%{translate:0 calc(var(--y) - 30cqh)}100%{translate:0 40cqh}}
+
+/* C : couronne (les étoiles filent puis restent de chaque côté) */
+.C.go .num{animation:flipC .8s ease-out}
+@keyframes flipC{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+.C .star{opacity:1;transform:translate(var(--x),var(--y)) scale(.7)}
+.C.go .star{animation:shootC .9s cubic-bezier(.2,.9,.3,1.3) backwards;animation-delay:calc(.4s + var(--d))}
+@keyframes shootC{0%{opacity:0;transform:translate(0,0) scale(.2) rotate(-180deg)}100%{opacity:1;transform:translate(var(--x),var(--y)) scale(.7)}}
+.C.gold .star{animation-name:shootC,twC;animation-duration:.9s,2.4s;animation-iteration-count:1,infinite;animation-delay:calc(.4s + var(--d)),calc(1.4s + var(--d)*3)}
+@keyframes twC{0%,100%{opacity:1}50%{opacity:.45}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<h1>Animations de victoire</h1>
+<p>Trois propositions pour le moment où un joueur atteint l'objectif. Touchez « Rejouer » pour revoir chacune.</p>
+<div class="list" id="list"></div>
+<script>
+{
+const V=[
+  {k:'A',t:'A · Éclat',d:'Le chiffre gonfle, les étoiles jaillissent et disparaissent.'},
+  {k:'B',t:'B · Fontaine',d:'Un reflet balaie le chiffre, les étoiles montent en arc puis retombent.'},
+  {k:'C',t:'C · Couronne',d:'Le chiffre se retourne en or, les étoiles filent puis restent et scintillent.'}
+];
+const stars=k=>[-1,1].flatMap(s=>[0,1,2].map(j=>{
+  const x=k==='C'?s*(40+(j===1?6:0)):s*(30+j*8),y=k==='C'?(j-1)*26:(j-1)*30;
+  return`<span class="star" style="--x:${x}cqw;--y:${y}cqh;--d:${j*.09}s"></span>`})).join('');
+document.getElementById('list').innerHTML=V.map(v=>`<div class="demo ${v.k}" id="d${v.k}"><h2>${v.t}<small>${v.d}</small></h2><div class="sc"><span class="num">203</span>${stars(v.k)}</div><button type="button" data-k="${v.k}">Rejouer</button></div>`).join('');
+function play(k){const el=document.getElementById('d'+k);el.classList.remove('go','gold');void el.offsetWidth;el.classList.add('gold','go')}
+document.getElementById('list').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)play(b.dataset.k)});
+setTimeout(()=>V.forEach(v=>play(v.k)),400);
+}
+</script>
+</body>
+</html>
