@@ -34,6 +34,11 @@ h2{font-size:24px;margin:22px 0 10px}
 .seg button.on{background:var(--acc);color:#2a1d00}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .big{width:100%;min-height:56px;font-size:18px;margin-top:22px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.inst{display:flex;align-items:center;gap:6px;padding:0 12px;background:var(--panel2);flex:none}
+#instHelp{margin-top:14px}
+#instHelp ol{margin:6px 0 10px;padding-left:22px}
+#instHelp li{margin-bottom:4px}
 
 /* ---------- écran score ---------- */
 #play{height:100%;padding:0;position:relative}
@@ -54,7 +59,7 @@ h2{font-size:24px;margin:22px 0 10px}
 .zone.won .sc span{color:var(--gold);text-shadow:0 0 .12em rgba(255,197,49,.55)}
 .zone.won .pn{color:#ffe7a3}
 .star{position:absolute;top:50%;left:50%;width:min(9cqh,7cqw);aspect-ratio:1;margin:calc(min(9cqh,7cqw)/-2);background:var(--gold);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);opacity:0;pointer-events:none}
-.zone.burst .sc span{animation:pop .7s ease-out}
+.zone.burst .sc span:not(.star){animation:pop .7s ease-out}
 .zone.burst .star{animation:fly 1.1s ease-out forwards;animation-delay:var(--d)}
 @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
 @keyframes fly{0%{opacity:0;transform:translate(0,0) scale(.3) rotate(0)}15%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1.2) rotate(200deg)}}
@@ -110,7 +115,8 @@ h2{font-size:24px;margin:22px 0 10px}
 
 <!-- ===== Accueil ===== -->
 <div class="screen hide" id="home"><div class="wrap">
-  <h1>Flip <b>7</b> Score</h1>
+  <div class="hd"><h1>Flip <b>7</b> Score</h1><button type="button" class="inst hide" id="inst" aria-label="Installer l'application"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Installer</button></div>
+  <div class="card hide" id="instHelp"></div>
   <h2>Version</h2>
   <div class="seg" id="modes"><button type="button" data-mode="veng">Vengeance</button><button type="button" data-mode="classic">Classique</button></div>
   <h2>Joueurs sur ce téléphone</h2>
@@ -226,7 +232,7 @@ function score(c,mode){
 
 /* ---- accueil ---- */
 function home(){
-  if(S&&S.players){draft={mode:S.mode,count:S.players.length,names:[0,1,2,3].map(i=>S.players[i]?.name||''),target:S.target}}
+  if(S&&S.players){draft={mode:S.mode,count:1,names:[0,1,2,3].map(i=>S.players[i]?.name||''),target:S.target}}
   $('target').value=draft.target;
   drawHome();show('home');
 }
@@ -322,7 +328,7 @@ let armedN=0;
 $('newg').addEventListener('click',e=>{
   if(Date.now()-armedN>3000){armedN=Date.now();e.target.textContent='Toucher encore pour effacer la partie';setTimeout(()=>e.target.textContent='Nouvelle partie',3000);return}
   armedN=0;e.target.textContent='Nouvelle partie';const old=S;S=null;try{localStorage.removeItem(KEY)}catch(x){}
-  draft={mode:old.mode,count:old.players.length,names:[0,1,2,3].map(i=>old.players[i]?.name||''),target:old.target};S=null;$('target').value=draft.target;drawHome();show('home')});
+  draft={mode:old.mode,count:1,names:[0,1,2,3].map(i=>old.players[i]?.name||''),target:old.target};S=null;$('target').value=draft.target;drawHome();show('home')});
 
 /* ---- règles ---- */
 function rules(from){rulesBack=from;show('rules');window.scrollTo(0,0)}
@@ -339,6 +345,28 @@ function start(data){
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* ---- installation ---- */
+// Le bouton n'apparaît que si l'app est ouverte dans le navigateur (pas déjà installée).
+let deferred=null;
+const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function instUI(){$('inst').classList.toggle('hide',installed());if(installed())$('instHelp').classList.add('hide')}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;instUI()});
+addEventListener('appinstalled',()=>{deferred=null;$('inst').classList.add('hide');$('instHelp').classList.add('hide')});
+$('inst').addEventListener('click',async()=>{
+  if(installed())return;
+  if(deferred){deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;return}
+  const h=$('instHelp');
+  if(!h.classList.contains('hide')){h.classList.add('hide');return}
+  h.innerHTML=isIOS
+    ?'<b>Installer sur iPhone</b><ol><li>Ouvrez cette page dans <b>Safari</b>.</li><li>Touchez le bouton <b>Partager</b> (carré avec une flèche vers le haut).</li><li>Choisissez <b>« Sur l\'écran d\'accueil »</b>, puis <b>Ajouter</b>.</li></ol>'
+    :'<b>Installer sur Android</b><ol><li>Ouvrez cette page dans <b>Chrome</b>.</li><li>Touchez le menu <b>⋮</b> en haut à droite.</li><li>Choisissez <b>« Installer l\'application »</b> ou <b>« Ajouter à l\'écran d\'accueil »</b>.</li></ol>';
+  if(!installed())h.classList.remove('hide');
+});
+// Le guide se ferme quand la partie commence.
+$('start').addEventListener('click',()=>$('instHelp').classList.add('hide'));
+instUI();
+
 window.__t={score,get S(){return S},set S(v){S=v},play,setBurst:i=>burst=i};
 }
 </script>

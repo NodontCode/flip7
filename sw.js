@@ -1,6 +1,6 @@
 // Garde l'application en mémoire sur le téléphone pour qu'elle marche sans internet.
 // Changer VERSION à chaque mise à jour pour que les téléphones prennent la nouvelle version.
-const VERSION = 'flip7-v1';
+const VERSION = 'flip7-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
